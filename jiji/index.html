@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3a1237">
+<title>خزنة جي جي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1029;--plum:#3a1237;--berry:#b4235f;--paper:#f3f1f6;--card:#fff;--line:#d9d2e0;--mute:#6d5f73;--ok:#1d7a55;--bad:#b3261e}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Alexandria,"Segoe UI",Tahoma,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6;padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid #f0a3c4;outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{background:var(--plum);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 0 0}
+h1{font-size:26px;font-weight:700;line-height:1.3}
+header p{color:#e3d3e2;font-size:15px;margin-top:2px}
+.tabs{display:flex;gap:4px;margin-top:16px}
+.tabs button{flex:1;padding:12px 8px;border-radius:12px 12px 0 0;color:#e3d3e2;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:700}
+#app{padding-top:18px}
+.list{display:grid;gap:12px}
+/* fabric label: swatch strip + stitched edge */
+.mat{display:flex;width:100%;text-align:start;background:var(--card);border-radius:14px;overflow:hidden;align-items:stretch;padding:0;box-shadow:0 1px 2px #2a102914}
+.sw{width:54px;flex:none}
+.mat .in{flex:1;min-width:0;margin:7px;border:1.5px dashed var(--line);border-radius:9px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mat b{display:block;font-size:18px;font-weight:700;overflow-wrap:anywhere;line-height:1.4}
+.mat small{color:var(--mute);font-size:14px}
+.num{font-size:24px;font-weight:700;color:var(--berry);font-variant-numeric:tabular-nums}
+.add{width:100%;border:2px dashed #b9a9c0;border-radius:14px;padding:14px;font-weight:700;color:var(--plum)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;background:var(--berry);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:18px;text-align:center;cursor:pointer;position:relative}
+.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+.btn.sec{background:#fff;color:var(--plum);border:1.5px solid var(--line);font-size:16px;padding:11px}
+.btn.danger{background:#fff;color:var(--bad);border:1.5px solid #e6bcb9;font-size:16px;padding:11px}
+.back{color:var(--berry);font-weight:700;padding:6px 0}
+.panel{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px}
+.panel h2{font-size:22px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+label.f{display:block;font-weight:500;font-size:15px;margin:12px 0 4px}
+input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;font-size:16px}
+textarea{min-height:92px;resize:vertical}
+.hint{color:var(--mute);font-size:14px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.th{position:relative;aspect-ratio:9/14;border-radius:10px;overflow:hidden;background:#cfc3d6;padding:0;width:100%}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;inset-inline-start:6px;bottom:6px;background:#2a1029cc;color:#fff;font-size:13px;border-radius:6px;padding:0 7px}
+.rows{display:grid;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:10px 12px;width:100%;text-align:start}
+.row i{font-style:normal;overflow-wrap:anywhere;unicode-bidi:plaintext;min-width:0}
+.row small{color:var(--mute);flex:none}
+.empty{color:var(--mute);text-align:center;padding:22px 10px}
+#tray{position:fixed;inset-inline:0;bottom:0;background:var(--plum);color:#fff;padding:12px 0 calc(12px + env(safe-area-inset-bottom));display:none;z-index:5}
+#tray.on{display:block}
+#tray .top{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+#tray .sub{font-size:14px;color:#e3d3e2;overflow-wrap:anywhere}
+.bar{height:8px;border-radius:4px;background:#ffffff2b;margin:8px 0 6px;overflow:hidden}
+.bar div{height:100%;background:#ff7fb0;width:0;transition:width .3s}
+#tray button{background:#fff;color:var(--plum);border-radius:10px;padding:8px 16px;font-weight:700;margin-top:6px}
+.shade{position:fixed;inset:0;background:#2a102999;z-index:9;display:flex;align-items:flex-end}
+.sheet{background:var(--paper);width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;display:grid;gap:10px}
+.sheet h3{font-size:18px}
+.err{color:var(--bad);font-weight:500}
+.good{color:var(--ok);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>خزنة جي جي</h1>
+  <p id="sub">اختار المادة، وارفع فديواتها جواها</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabV" aria-selected="true">الفديوات</button>
+    <button role="tab" id="tabS" aria-selected="false">الأغاني والمواليد</button>
+  </div>
+</div></header>
+<main class="wrap" id="app" aria-live="polite"><p class="empty">لحظة…</p></main>
+<div id="tray"><div class="wrap">
+  <div class="top"><span id="tT"></span><span id="tP"></span></div>
+  <div class="bar"><div id="tB"></div></div>
+  <div class="sub" id="tS"></div>
+  <button id="tR" hidden>أعد المحاولة</button>
+</div></div>
+<div id="modal"></div>
+<script>
+"use strict";
+const BASE="https://pajxormplmloivyankji.supabase.co/storage/v1", BUCKET="jiji-media";
+const ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhanhvcm1wbG1sb2l2eWFua2ppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA0ODQ3OTksImV4cCI6MjA3NjA2MDc5OX0.eEPB_Gt5HywU9oGNXLpSNc4IA7CTTL7CX-EMKDE3yec";
+const PART=6*1024*1024;
+let KEY="";
+try{ KEY=new URLSearchParams(location.hash.slice(1)).get("k")||localStorage.getItem("jiji-k")||""; if(KEY) localStorage.setItem("jiji-k",KEY);}catch(e){}
+const H=()=>({apikey:ANON,authorization:"Bearer "+ANON,"x-jiji-key":KEY});
+const $=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const n=document.createElement(t);for(const a in p){if(a==="on")for(const e in p.on)n.addEventListener(e,p.on[e]);else if(a in n&&a!=="list")n[a]=p[a];else n.setAttribute(a,p[a]);}n.append(...k.filter(x=>x!=null));return n;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- storage ---------- */
+async function api(path,opt={}){
+  let last;
+  for(let i=0;i<4;i++){
+    try{const r=await fetch(BASE+path,{...opt,headers:{...H(),...(opt.headers||{})}});
+      if(r.ok) return r; last=new Error("HTTP "+r.status); last.status=r.status;
+      if(r.status<500&&r.status!==429) throw last;
+    }catch(e){last=e; if(e.status&&e.status<500&&e.status!==429) throw e;}
+    await sleep(700*2**i);
+  } throw last;
+}
+async function list(prefix){
+  const out=[];
+  for(let off=0;;off+=1000){
+    const r=await api(`/object/list/${BUCKET}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prefix,limit:1000,offset:off,sortBy:{column:"name",order:"asc"}})});
+    const a=await r.json(); out.push(...a); if(a.length<1000) return out;
+  }
+}
+const getJson=async k=>(await api(`/object/authenticated/${BUCKET}/${k}?t=${Date.now()}`,{cache:"no-store"})).json();
+const putJson=(k,o)=>api(`/object/${BUCKET}/${k}`,{method:"POST",headers:{"content-type":"application/json","x-upsert":"true","cache-control":"max-age=0"},body:JSON.stringify(o)});
+const remove=keys=>api(`/object/${BUCKET}`,{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({prefixes:keys})});
+const move=(a,b)=>api(`/object/move`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({bucketId:BUCKET,sourceKey:a,destinationKey:b})});
+
+/* ---------- state ---------- */
+const FIXED={song:{id:"song",name:"أغاني",audio:true},mawlid:{id:"mawlid",name:"مواليد",audio:true}};
+const S={tab:"v",open:null,mats:[],files:{},where:{}};  // files[matId]=[fileId]; where[fileId]=matId
+async function load(){
+  const ms=(await list("m")).filter(o=>o.id);
+  S.mats=(await Promise.all(ms.map(o=>getJson("m/"+o.name)))).sort((a,b)=>a.at-b.at);
+  S.files={};S.where={};
+  await Promise.all([...S.mats.map(m=>m.id),"song","mawlid"].map(loadFiles));
+}
+async function loadFiles(id){
+  const a=(await list("i/"+id)).filter(o=>o.id).sort((x,y)=>x.created_at<y.created_at?-1:1).map(o=>o.name.replace(".json",""));
+  S.files[id]=a; a.forEach(f=>S.where[f]=id);
+}
+const mat=id=>FIXED[id]||S.mats.find(m=>m.id===id);
+const cnt=id=>(S.files[id]||[]).length;
+
+/* ---------- views ---------- */
+const PAL=[["#b4235f","#f3b7cf"],["#1f6f78","#a9d9d6"],["#8a5a1c","#ecd2a0"],["#4a3aa0","#c8c0f0"],["#2f6b3a","#bfe0b5"],["#9a2f2f","#f1bdb0"],["#22486e","#b4d0ea"]];
+function swatch(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;const[a,b]=PAL[h%PAL.length],d=[45,135,90][(h>>4)%3],w=[5,8,11][(h>>7)%3];
+  return el("div",{className:"sw",style:`background:repeating-linear-gradient(${d}deg,${a} 0 ${w}px,${b} ${w}px ${w*2}px)`});}
+const word=(n,a)=>a?(n===1?"ملف واحد":n===2?"ملفين":n>=3&&n<=10?n+" ملفات":n+" ملف"):(n===1?"فديو واحد":n===2?"فديوين":n>=3&&n<=10?n+" فديوات":n+" فديو");
+function card(m){const n=cnt(m.id);
+  return el("button",{className:"mat",on:{click:()=>{S.open=m.id;render();scrollTo(0,0);}}},swatch(m.id),
+    el("div",{className:"in"},el("div",{},el("b",{textContent:m.name}),el("small",{textContent:n?"اضغط حتى تشوف أو تضيف":"فارغة، اضغط حتى ترفع"})),el("span",{className:"num",textContent:n})));}
+function render(){
+  $("tabV").setAttribute("aria-selected",S.tab==="v");$("tabS").setAttribute("aria-selected",S.tab==="s");
+  $("sub").textContent=S.tab==="v"?"اختار المادة، وارفع فديواتها جواها":"ارفع الأغاني بمكان والمواليد بمكان";
+  const app=$("app");app.replaceChildren();
+  if(S.open) return section(app,mat(S.open));
+  if(S.tab==="s"){app.append(el("div",{className:"list"},card(FIXED.song),card(FIXED.mawlid)));return;}
+  const total=S.mats.reduce((s,m)=>s+cnt(m.id),0);
+  app.append(el("p",{className:"hint",style:"margin:0 0 12px",textContent:total?`المجموع: ${word(total)}`:"كل مادة إلها مكان خاص، حتى السكربت والكتابة تطلع على اسمها بالضبط."}),
+    el("div",{className:"list"},...S.mats.map(card),el("button",{className:"add",textContent:"+ مادة جديدة",on:{click:()=>editMat(null)}})));
+}
+function section(app,m){
+  const a=!!m.audio,ids=S.files[m.id]||[];
+  app.append(el("button",{className:"back",textContent:"→ رجوع",on:{click:()=>{S.open=null;render();}}}));
+  const inp=el("input",{type:"file",multiple:true,accept:a?"audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.opus":"video/*","aria-label":"اختار ملفات"});
+  inp.addEventListener("change",()=>{enqueue([...inp.files],m.id);inp.value="";});
+  app.append(el("div",{className:"panel"},el("h2",{textContent:m.name}),
+    m.info?el("p",{className:"hint",style:"white-space:pre-line",textContent:m.info}):null,
+    el("div",{style:"margin-top:14px"},el("label",{className:"btn"},a?`ارفع ${m.name}`:`ارفع فديوات ${m.name}`,inp)),
+    el("p",{className:"hint",textContent:a?"تكدر تختار هواية مرة وحدة.":"كلشي تختاره هنا ينحفظ باسم هالمادة. الأفضل 10 إلى 20 فديو كل مرة."}),
+    a?null:el("button",{className:"btn sec",style:"margin-top:12px",textContent:m.info?"عدّل اسم ومعلومات المادة":"أضف معلومات المادة (السعر، القياس…)",on:{click:()=>editMat(m)}})));
+  if(!ids.length){app.append(el("p",{className:"empty",textContent:a?"بعد ماكو ملفات هنا.":"بعد ماكو فديوات بهالمادة."}));return;}
+  if(a){const r=el("div",{className:"rows"});app.append(r);
+    ids.forEach(f=>{const t=el("i",{textContent:"…"}),s=el("small");r.append(el("button",{className:"row",on:{click:()=>fileSheet(f,m,t.textContent)}},t,s));
+      getJson(`i/${m.id}/${f}.json`).then(j=>{t.textContent=j.name;s.textContent=mb(j.size);}).catch(()=>t.textContent="ملف");});
+    return;}
+  const g=el("div",{className:"grid"});app.append(g);
+  ids.forEach((f,i)=>{const b=el("button",{className:"th","aria-label":"فديو "+(i+1),on:{click:()=>fileSheet(f,m,"فديو "+(i+1))}},el("span",{textContent:i+1}));g.append(b);
+    api(`/object/authenticated/${BUCKET}/th/${f}.jpg`).then(r=>r.blob()).then(x=>b.prepend(el("img",{src:URL.createObjectURL(x),alt:""}))).catch(()=>{});});
+}
+const mb=n=>n>1048576?(n/1048576).toFixed(n>10485760?0:1)+" MB":Math.round(n/1024)+" KB";
+function sheet(...k){const s=el("div",{className:"shade",on:{click:e=>{if(e.target===s)close();}}},el("div",{className:"sheet",role:"dialog"},...k));const close=()=>s.remove();$("modal").replaceChildren(s);return close;}
+function editMat(m){
+  const n=el("input",{type:"text",value:m?m.name:"",placeholder:"مثلاً: شيلة جفسة",id:"mn",maxLength:60}),
+    t=el("textarea",{value:m&&m.info||"",placeholder:"السعر:\nالقياس:\nالقماش:\nالألوان:",id:"mi"}),e=el("p",{className:"err"}),
+    b=el("button",{className:"btn",textContent:"حفظ"});
+  const close=sheet(el("h3",{textContent:m?"معلومات المادة":"مادة جديدة"}),
+    el("label",{className:"f",htmlFor:"mn",textContent:"اسم المادة"}),n,
+    el("label",{className:"f",htmlFor:"mi",textContent:"معلومات للسكربت (اختياري)"}),t,
+    el("p",{className:"hint",textContent:"السكربت يكتب بس المعلومات الموجودة هنا، وما يضيف سعر أو وصف من عنده."}),e,b,
+    el("button",{className:"btn sec",textContent:"إلغاء",on:{click:()=>close()}}));
+  b.onclick=async()=>{
+    const name=n.value.trim().replace(/\s+/g," "); if(!name){e.textContent="اكتب اسم المادة.";return;}
+    if(S.mats.some(x=>x.name===name&&(!m||x.id!==m.id))){e.textContent="هالمادة موجودة أصلاً بالقائمة.";return;}
+    b.disabled=true;b.textContent="دا ينحفظ…";
+    const o={id:m?m.id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,info:t.value.trim(),at:m?m.at:Date.now()};
+    try{await putJson(`m/${o.id}.json`,o);}catch(x){b.disabled=false;b.textContent="حفظ";e.textContent="ما انحفظ. تأكد من الإنترنت وحاول مرة ثانية.";return;}
+    if(m)Object.assign(m,o);else{S.mats.push(o);S.files[o.id]=[];S.open=o.id;}
+    close();render();
+  };
+}
+function fileSheet(f,m,title){
+  const e=el("p",{className:"err"}),others=m.audio?Object.values(FIXED).filter(x=>x.id!==m.id):S.mats.filter(x=>x.id!==m.id);
+  let sure=false;
+  const del=el("button",{className:"btn danger",textContent:"احذف",on:{click:async()=>{
+    if(!sure){sure=true;del.textContent="متأكد؟ اضغط مرة ثانية للحذف";return;}
+    del.disabled=true;
+    try{await remove([`i/${m.id}/${f}.json`]);const p=(await list("f/"+f)).map(o=>`f/${f}/${o.name}`);await remove([...p,`th/${f}.jpg`]);
+      S.files[m.id]=S.files[m.id].filter(x=>x!==f);delete S.where[f];close();render();}
+    catch(x){e.textContent="ما انحذف، حاول مرة ثانية.";del.disabled=false;}}}});
+  const close=sheet(el("h3",{textContent:title}),el("p",{className:"hint",style:"margin:0",textContent:`محفوظ تحت: ${m.name}`}),
+    others.length?el("b",{textContent:"إذا بالمكان الغلط، انقله إلى:"}):null,
+    ...others.map(o=>el("button",{className:"btn sec",textContent:o.name,on:{click:async ev=>{ev.target.disabled=true;
+      try{await move(`i/${m.id}/${f}.json`,`i/${o.id}/${f}.json`);S.files[m.id]=S.files[m.id].filter(x=>x!==f);S.files[o.id].push(f);S.where[f]=o.id;close();render();}
+      catch(x){e.textContent="ما انتقل، حاول مرة ثانية.";ev.target.disabled=false;}}}})),
+    e,del,el("button",{className:"btn sec",textContent:"إغلاق",on:{click:()=>close()}}));
+}
+
+/* ---------- uploads ---------- */
+const Q=[];let running=0,lock=null;
+const TYPES={mp4:"video/mp4",mov:"video/quicktime",m4v:"video/mp4",webm:"video/webm",mkv:"video/x-matroska","3gp":"video/3gpp",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",aac:"audio/aac",ogg:"audio/ogg",opus:"audio/ogg"};
+function typeOf(f){if(/^(video|audio)\/[\w.+-]+$/.test(f.type))return f.type;const x=(f.name.split(".").pop()||"").toLowerCase();return TYPES[x]||null;}
+async function fp(f){const n=262144,a=await f.slice(0,n).arrayBuffer(),b=await f.slice(Math.max(0,f.size-n)).arrayBuffer(),s=new TextEncoder().encode("|"+f.size);
+  const u=new Uint8Array(a.byteLength+b.byteLength+s.length);u.set(new Uint8Array(a));u.set(new Uint8Array(b),a.byteLength);u.set(s,a.byteLength+b.byteLength);
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256",u))].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("");}
+function enqueue(files,id){
+  if(Q.length&&Q.every(q=>q.st==="done"||q.st==="dup"||q.st==="bad"))Q.length=0;
+  for(const f of files)Q.push({f,id,st:f.size&&typeOf(f)?"wait":"bad",up:0});
+  awake();pump();tray();
+}
+async function awake(){try{if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null);}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Q.some(q=>q.st==="wait"||q.st==="up"))awake();});
+addEventListener("beforeunload",e=>{if(Q.some(q=>q.st==="wait"||q.st==="up"))e.preventDefault();});
+function pump(){while(running<2){const q=Q.find(x=>x.st==="wait");if(!q)break;q.st="up";running++;one(q).then(s=>q.st=s,()=>q.st="fail").then(()=>{running--;if(q.st==="done"&&S.open===q.id&&!$("modal").firstChild)render();else if(q.st==="done"&&!S.open)render();tray();pump();});}
+  if(!running&&lock){lock.release().catch(()=>{});lock=null;}}
+function putPart(q,key,blob,type,base){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open("POST",`${BASE}/object/${BUCKET}/${key}`);const h=H();for(const k in h)x.setRequestHeader(k,h[k]);
+  x.setRequestHeader("content-type",type);x.setRequestHeader("x-upsert","true");x.timeout=300000;
+  x.upload.onprogress=e=>{q.up=base+Math.min(e.loaded,blob.size);tray();};
+  x.onload=()=>x.status<300?ok():no(new Error("HTTP "+x.status));x.onerror=x.ontimeout=()=>no(new Error("net"));x.send(blob);});}
+async function one(q){
+  const f=q.f,id=await fp(f),type=typeOf(f);
+  if(S.where[id]){q.dupIn=S.where[id];q.up=f.size;return "dup";}
+  if(Q.some(o=>o!==q&&o.fid===id)){q.dupIn=q.id;q.up=f.size;return "dup";}
+  q.fid=id;
+  const n=Math.ceil(f.size/PART),have={};(await list("f/"+id)).forEach(o=>have[o.name]=o.metadata&&o.metadata.size);
+  for(let i=0;i<n;i++){const b=f.slice(i*PART,Math.min(f.size,(i+1)*PART)),nm="p"+String(i+1).padStart(4,"0");
+    if(have[nm]!==b.size){for(let t=0;;t++){try{await putPart(q,`f/${id}/${nm}`,b,type,i*PART);break;}catch(e){if(t>=7)throw e;while(!navigator.onLine)await sleep(2000);await sleep(Math.min(20000,1000*2**t));}}}
+    q.up=Math.min(f.size,(i+1)*PART);tray();}
+  if(type.startsWith("video/")&&!mat(q.id).audio){const t=await thumb(f);if(t)await api(`/object/${BUCKET}/th/${id}.jpg`,{method:"POST",headers:{"content-type":"image/jpeg","x-upsert":"true"},body:t}).catch(()=>{});}
+  await putJson(`i/${q.id}/${id}.json`,{id,name:f.name,size:f.size,type,parts:n,at:Date.now()});
+  (S.files[q.id]=S.files[q.id]||[]).push(id);S.where[id]=q.id;return "done";
+}
+function thumb(f){return new Promise(res=>{const v=document.createElement("video"),u=URL.createObjectURL(f);let d=false;const end=x=>{if(d)return;d=true;URL.revokeObjectURL(u);v.removeAttribute("src");v.load();res(x);};setTimeout(()=>end(null),8000);
+  v.muted=true;v.playsInline=true;v.preload="auto";v.onerror=()=>end(null);
+  v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/3);};
+  v.onseeked=()=>{try{const w=270,h=Math.round(w*v.videoHeight/v.videoWidth)||480,c=el("canvas",{width:w,height:h});c.getContext("2d").drawImage(v,0,0,w,h);c.toBlob(b=>end(b),"image/jpeg",.72);}catch(e){end(null);}};
+  v.src=u;v.load();});}
+function tray(){
+  if(!Q.length){$("tray").className="";return;}$("tray").className="on";
+  const g=s=>Q.filter(q=>q.st===s),done=g("done").length,dup=g("dup"),fail=g("fail").length,bad=g("bad"),act=g("up"),left=g("wait").length+act.length;
+  const tot=Q.reduce((s,q)=>s+(q.st==="bad"?0:q.f.size),0)||1,up=Q.reduce((s,q)=>s+(q.st==="bad"?0:q.st==="done"||q.st==="dup"?q.f.size:q.up),0),p=Math.min(100,Math.floor(up/tot*100));
+  $("tB").style.width=p+"%";$("tP").textContent=p+"%";
+  const ok=Q.length-bad.length;
+  $("tT").textContent=left?`دا ينرفع ${Math.min(ok,done+dup.length+fail+1)} من ${ok}`:fail?`${fail} ما انرفعوا`:"كمل الرفع ✓";
+  const s=[];
+  if(left)s.push(`تحت: ${mat((act[0]||g("wait")[0]).id).name}. خلي الصفحة مفتوحة.`);
+  if(dup.length)s.push(`${dup.length} مكرر، موجود أصلاً بـ${mat(dup[0].dupIn).name}.`);
+  if(bad.length)s.push(`${bad.length} مو فديو أو صوت، ما انرفع.`);
+  if(fail&&!left)s.push("تأكد من الإنترنت واضغط أعد المحاولة.");
+  $("tS").textContent=s.join(" ");$("tR").hidden=!(fail&&!left);
+}
+$("tR").onclick=()=>{Q.forEach(q=>{if(q.st==="fail"){q.st="wait";q.fid=null;}});awake();pump();tray();};
+$("tabV").onclick=()=>{S.tab="v";S.open=null;render();};
+$("tabS").onclick=()=>{S.tab="s";S.open=null;render();};
+
+(async()=>{
+  if(!KEY){$("app").replaceChildren(el("p",{className:"empty",textContent:"الرابط ناقص. افتح الرابط الكامل مثل ما وصلك."}));return;}
+  const go=async()=>{try{await load();render();}catch(e){$("app").replaceChildren(el("p",{className:"empty",textContent:"ما كدرت أفتح الخزنة. تأكد من الإنترنت."}),el("button",{className:"btn",textContent:"حاول مرة ثانية",on:{click:go}}));}};
+  go();
+})();
+</script>
+</body>
+</html>
