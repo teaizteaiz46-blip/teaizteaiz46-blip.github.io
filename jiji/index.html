@@ -140,7 +140,7 @@ const cnt=id=>(S.files[id]||[]).length;
 
 /* ---------- views ---------- */
 const PAL=[["#b4235f","#f3b7cf"],["#1f6f78","#a9d9d6"],["#8a5a1c","#ecd2a0"],["#4a3aa0","#c8c0f0"],["#2f6b3a","#bfe0b5"],["#9a2f2f","#f1bdb0"],["#22486e","#b4d0ea"]];
-function swatch(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;const[a,b]=PAL[h%PAL.length],d=[45,135,90][(h>>4)%3],w=[5,8,11][(h>>7)%3];
+function swatch(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;const[a,b]=PAL[h%PAL.length],d=[45,135,90][(h>>>4)%3],w=[5,8,11][(h>>>7)%3];
   return el("div",{className:"sw",style:`background:repeating-linear-gradient(${d}deg,${a} 0 ${w}px,${b} ${w}px ${w*2}px)`});}
 const word=(n,a)=>a?(n===1?"ملف واحد":n===2?"ملفين":n>=3&&n<=10?n+" ملفات":n+" ملف"):(n===1?"فديو واحد":n===2?"فديوين":n>=3&&n<=10?n+" فديوات":n+" فديو");
 function card(m){const n=cnt(m.id);
