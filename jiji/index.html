@@ -412,6 +412,16 @@ function enqueue(files,id,g){
 }
 async function awake(){try{if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null);}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Q.some(q=>q.st==="wait"||q.st==="up"))awake();});
+/* self-update: when a newer page is published, reload once (never during uploads, playback or an open sheet) */
+const VER="2026-12-24c";let verAt=0;
+async function checkVer(){
+  if(Date.now()-verAt<30000)return;verAt=Date.now();
+  if(Q.some(q=>q.st==="wait"||q.st==="up")||P.st==="play"||P.st==="load"||$("modal").firstChild)return;
+  try{const t=await(await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text(),m=t.match(/const VER="([^"]+)"/);
+    if(m&&m[1]!==VER&&sessionStorage.getItem("jjv")!==m[1]){sessionStorage.setItem("jjv",m[1]);location.reload();}}catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
+setTimeout(checkVer,1500);
 addEventListener("beforeunload",e=>{if(Q.some(q=>q.st==="wait"||q.st==="up"))e.preventDefault();});
 function pump(){while(running<2){const q=Q.find(x=>x.st==="wait");if(!q)break;q.st="up";running++;one(q).then(s=>q.st=s,()=>q.st="fail").then(()=>{running--;if(q.st==="done"&&S.open===q.id&&!$("modal").firstChild)render();else if(q.st==="done"&&!S.open)render();tray();pump();});}
   if(!running&&lock){lock.release().catch(()=>{});lock=null;}}
