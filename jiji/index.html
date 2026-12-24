@@ -64,6 +64,8 @@ textarea{min-height:92px;resize:vertical}
 .meta{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:14px}
 .meta .err{font-weight:500}
 .meta small{unicode-bidi:plaintext}
+.mid i{font-weight:700;font-size:18px}
+.mid .fn{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere;unicode-bidi:plaintext;line-height:1.4}
 [hidden]{display:none!important}
 /* models / shooting groups */
 .lbl{display:block;margin:14px 0 8px;font-weight:700}
@@ -112,7 +114,7 @@ textarea{min-height:92px;resize:vertical}
   <p id="sub">اختار المادة، وارفع فديواتها جواها</p>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabV" aria-selected="true">الفديوات</button>
-    <button role="tab" id="tabS" aria-selected="false">الأغاني والمواليد</button>
+    <button role="tab" id="tabS" aria-selected="false">الأصوات</button>
   </div>
 </div></header>
 <main class="wrap" id="app" aria-live="polite"><p class="empty">لحظة…</p></main>
@@ -159,7 +161,7 @@ const remove=keys=>api(`/object/${BUCKET}`,{method:"DELETE",headers:{"content-ty
 const move=(a,b)=>api(`/object/move`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({bucketId:BUCKET,sourceKey:a,destinationKey:b})});
 
 /* ---------- state ---------- */
-const FIXED={song:{id:"song",name:"أغاني",audio:true},mawlid:{id:"mawlid",name:"مواليد",audio:true}};
+const FIXED={song:{id:"song",name:"أغاني",one:"أغنية",audio:true},mawlid:{id:"mawlid",name:"مواليد",one:"مولد",audio:true},qasida:{id:"qasida",name:"قصائد",one:"قصيدة",audio:true}};
 const S={tab:"v",open:null,mats:[],files:{},where:{},groups:[],meta:{},loaded:new Set(),pick:{},sel:null};  // files[matId]=[fileId]; where[fileId]=matId; meta[fileId]=index json (g = group id)
 async function load(){
   const ms=(await list("m")).filter(o=>o.id);
@@ -167,7 +169,7 @@ async function load(){
   const gs=(await list("g")).filter(o=>o.id);
   S.groups=(await Promise.all(gs.map(o=>getJson("g/"+o.name)))).sort((a,b)=>a.at-b.at);
   S.files={};S.where={};
-  await Promise.all([...S.mats.map(m=>m.id),"song","mawlid"].map(loadFiles));
+  await Promise.all([...S.mats.map(m=>m.id),...Object.keys(FIXED)].map(loadFiles));
 }
 async function loadFiles(id){
   const a=(await list("i/"+id)).filter(o=>o.id).sort((x,y)=>x.created_at<y.created_at?-1:1).map(o=>o.name.replace(".json",""));
@@ -179,6 +181,14 @@ const grp=id=>S.groups.find(x=>x.id===id);
 async function loadMeta(id){
   await Promise.all((S.files[id]||[]).filter(f=>!(S.meta[f]&&S.meta[f].name)).map(f=>getJson(`i/${S.where[f]}/${f}.json`).then(j=>S.meta[f]=j).catch(()=>{})));
   S.loaded.add(id);
+}
+let numQ=Promise.resolve();
+function numLock(fn){const p=numQ.then(fn);numQ=p.catch(()=>{});return p;}
+const nextNo=sec=>Math.max(0,...(S.files[sec]||[]).map(f=>S.meta[f]&&S.meta[f].n||0))+1;
+async function fixNums(sec){   // give a number to any file in an audio section that has none (oldest first)
+  await loadMeta(sec);
+  const todo=(S.files[sec]||[]).filter(f=>S.meta[f]&&S.meta[f].name&&!S.meta[f].n).sort((a,b)=>(S.meta[a].at||0)-(S.meta[b].at||0)||(a<b?-1:1));
+  for(const f of todo){const j={...S.meta[f],n:nextNo(sec)};await putJson(`i/${sec}/${f}.json`,j);S.meta[f]=j;}
 }
 async function pool(a,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length)await fn(a[i++]);}));}
 async function setGroup(fs,gid){
@@ -196,11 +206,11 @@ function card(m){const n=cnt(m.id);
     el("div",{className:"in"},el("div",{},el("b",{textContent:m.name}),el("small",{textContent:n?"اضغط حتى تشوف أو تضيف":"فارغة، اضغط حتى ترفع"})),el("span",{className:"num",textContent:n})));}
 function render(){
   $("tabV").setAttribute("aria-selected",S.tab==="v");$("tabS").setAttribute("aria-selected",S.tab==="s");
-  $("sub").textContent=S.tab==="v"?"اختار المادة، وارفع فديواتها جواها":"ارفع الأغاني بمكان والمواليد بمكان";
+  $("sub").textContent=S.tab==="v"?"اختار المادة، وارفع فديواتها جواها":"الأغاني والمواليد والقصائد، كل وحدة بمكانها ومرقّمة";
   const app=$("app");app.replaceChildren();P.ui={};
   if(P.id&&S.where[P.id]!==S.open)stopP();
   if(S.open){section(app,mat(S.open));paint();return;}
-  if(S.tab==="s"){app.append(el("div",{className:"list"},card(FIXED.song),card(FIXED.mawlid)));return;}
+  if(S.tab==="s"){app.append(el("div",{className:"list"},...Object.values(FIXED).map(card)));return;}
   const total=S.mats.reduce((s,m)=>s+cnt(m.id),0);
   app.append(el("p",{className:"hint",style:"margin:0 0 12px",textContent:total?`المجموع: ${word(total)}`:"كل مادة إلها مكان خاص، حتى السكربت والكتابة تطلع على اسمها بالضبط."}),
     el("div",{className:"list"},...S.mats.map(card),el("button",{className:"add",textContent:"+ مادة جديدة",on:{click:()=>editMat(null)}})));
@@ -213,9 +223,12 @@ function section(app,m){
     inp.addEventListener("change",()=>{enqueue([...inp.files],m.id,null);inp.value="";});
     app.append(el("div",{className:"panel"},el("h2",{textContent:m.name}),
       el("div",{style:"margin-top:14px"},el("label",{className:"btn"},`ارفع ${m.name}`,inp)),
-      el("p",{className:"hint",textContent:"تكدر تختار هواية مرة وحدة. اضغط زر التشغيل جنب أي ملف حتى تسمعه، وزر النقاط حتى تنقله أو تحذفه."})));
+      el("p",{className:"hint",textContent:`كل ملف ياخذ رقم ثابت، فتكدر تگلي مثلاً «${m.one} 5». اضغط زر التشغيل حتى تسمعه، وزر النقاط حتى تنقله أو تحذفه.`})));
     if(!ids.length){app.append(el("p",{className:"empty",textContent:"بعد ماكو ملفات هنا."}));return;}
-    app.append(el("div",{className:"rows"},...ids.map(f=>audioRow(f,m))));return;}
+    if(!S.loaded.has(m.id)||ids.some(f=>!(S.meta[f]&&S.meta[f].n))){app.append(el("p",{className:"empty",textContent:"لحظة…"}));
+      numLock(()=>fixNums(m.id)).catch(()=>{}).then(()=>{if(S.open===m.id&&!$("modal").firstChild&&ids.every(f=>S.meta[f]&&S.meta[f].n))render();});return;}
+    const no=f=>S.meta[f].n;
+    app.append(el("div",{className:"rows"},...[...ids].sort((a,b)=>no(a)-no(b)).map(f=>audioRow(f,m))));return;}
   const pk=grp(S.pick[m.id]),e=el("p",{className:"err",role:"alert"});
   const inp=el("input",{type:"file",multiple:true,accept:"video/*","aria-label":"اختار فديوات"});
   inp.addEventListener("change",()=>{enqueue([...inp.files],m.id,pk.id);inp.value="";});
@@ -292,9 +305,12 @@ function fileSheet(f,m,title){
   const gs=m.audio?[]:[el("b",{textContent:"منو بالفديو؟"}),S.groups.length?el("div",{className:"chips"},...S.groups.map(x=>el("button",{className:"chip","aria-pressed":!!g0&&g0.id===x.id,textContent:x.name,on:{click:async ev=>{
       ev.target.disabled=true;try{await setGroup([f],x.id);close();render();}catch(y){e.textContent="ما انحفظ، حاول مرة ثانية.";ev.target.disabled=false;}}}}))):el("p",{className:"hint",style:"margin:0",textContent:"ضيف مودل أو طريقة تصوير من فوك أول."})];
   const close=sheet(el("h3",{textContent:title}),el("p",{className:"hint",style:"margin:0",textContent:`محفوظ تحت: ${m.name}${g0?" ← "+g0.name:""}`}),...gs,
-    others.length?el("b",{textContent:m.audio?"إذا بالمكان الغلط، انقله إلى:":"إذا بالمادة الغلط، انقله إلى:"}):null,
+    others.length?el("b",{textContent:m.audio?"إذا بالمكان الغلط، انقله إلى (ياخذ رقم جديد هناك):":"إذا بالمادة الغلط، انقله إلى:"}):null,
     ...others.map(o=>el("button",{className:"btn sec",textContent:o.name,on:{click:async ev=>{ev.target.disabled=true;
-      try{await move(`i/${m.id}/${f}.json`,`i/${o.id}/${f}.json`);S.files[m.id]=S.files[m.id].filter(x=>x!==f);S.files[o.id].push(f);S.where[f]=o.id;close();render();}
+      try{if(m.audio)await numLock(async()=>{await fixNums(o.id);const j0=S.meta[f]&&S.meta[f].name?S.meta[f]:await getJson(`i/${m.id}/${f}.json`),j={...j0,n:nextNo(o.id)};
+          await move(`i/${m.id}/${f}.json`,`i/${o.id}/${f}.json`);await putJson(`i/${o.id}/${f}.json`,j);S.meta[f]=j;S.files[m.id]=S.files[m.id].filter(x=>x!==f);S.files[o.id].push(f);S.where[f]=o.id;});
+        else{await move(`i/${m.id}/${f}.json`,`i/${o.id}/${f}.json`);S.files[m.id]=S.files[m.id].filter(x=>x!==f);S.files[o.id].push(f);S.where[f]=o.id;}
+        close();render();}
       catch(x){e.textContent="ما انتقل، حاول مرة ثانية.";ev.target.disabled=false;}}}})),
     e,del,el("button",{className:"btn sec",textContent:"إغلاق",on:{click:()=>close()}}));
 }
@@ -386,16 +402,15 @@ function paint(){
 function paintTime(){const u=P.ui[P.id];if(!u)return;const d=au.duration,c=au.currentTime;
   u.tm.textContent=isFinite(d)?`${fmt(c)} / ${fmt(d)}`:fmt(c);if(isFinite(d)&&d>0&&!u.drag)u.rg.value=Math.round(c/d*1000);}
 function audioRow(f,m){
-  const t=el("i",{textContent:"…"}),s=el("small"),tm=el("small",{className:"tm",hidden:true}),
+  const j=S.meta[f]||{},t=el("i",{textContent:`${m.one} ${j.n||"؟"}`}),nm=el("small",{className:"fn",textContent:j.name||""}),s=el("small"),tm=el("small",{className:"tm",hidden:true}),
     pb=el("button",{className:"play",on:{click:()=>toggle(f)}}),
     rg=el("input",{type:"range",min:0,max:1000,step:1,value:0,className:"seek",hidden:true,"aria-label":"مكان التشغيل"}),
-    more=el("button",{className:"more","aria-label":"خيارات الملف",on:{click:()=>fileSheet(f,m,t.textContent)}});
-  more.innerHTML=ICO.more;
-  const u=P.ui[f]={t,s,tm,pb,rg,size:""};
+    more=el("button",{className:"more","aria-label":"خيارات "+t.textContent,on:{click:()=>fileSheet(f,m,t.textContent)}});
+  more.innerHTML=ICO.more;P.meta[f]=j;
+  const u=P.ui[f]={t,s,tm,pb,rg,size:j.size?mb(j.size):""};
   rg.addEventListener("pointerdown",()=>u.drag=1);rg.addEventListener("change",()=>u.drag=0);
   rg.addEventListener("input",()=>{if(P.id===f&&isFinite(au.duration))au.currentTime=rg.value/1000*au.duration;});
-  getJson(`i/${m.id}/${f}.json`).then(j=>{P.meta[f]=j;t.textContent=j.name;u.size=mb(j.size);paint();}).catch(()=>{t.textContent="ملف";});
-  return el("div",{className:"arow"},pb,el("div",{className:"mid"},t,el("div",{className:"meta"},s,tm),rg),more);
+  return el("div",{className:"arow"},pb,el("div",{className:"mid"},t,nm,el("div",{className:"meta"},s,tm),rg),more);
 }
 
 /* ---------- uploads ---------- */
@@ -413,7 +428,7 @@ function enqueue(files,id,g){
 async function awake(){try{if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null);}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Q.some(q=>q.st==="wait"||q.st==="up"))awake();});
 /* self-update: when a newer page is published, reload once (never during uploads, playback or an open sheet) */
-const VER="2026-12-24c";let verAt=0;
+const VER="2026-12-25a";let verAt=0;
 async function checkVer(){
   if(Date.now()-verAt<30000)return;verAt=Date.now();
   if(Q.some(q=>q.st==="wait"||q.st==="up")||P.st==="play"||P.st==="load"||$("modal").firstChild)return;
@@ -440,8 +455,10 @@ async function one(q){
     q.up=Math.min(f.size,(i+1)*PART);tray();}
   if(type.startsWith("video/")&&!mat(q.id).audio){const t=await thumb(f);if(t)await api(`/object/${BUCKET}/th/${id}.jpg`,{method:"POST",headers:{"content-type":"image/jpeg","x-upsert":"true"},body:t}).catch(()=>{});}
   const j={id,name:f.name,size:f.size,type,parts:n,at:Date.now(),...(q.g?{g:q.g}:{})};
-  await putJson(`i/${q.id}/${id}.json`,j);S.meta[id]=j;
-  (S.files[q.id]=S.files[q.id]||[]).push(id);S.where[id]=q.id;return "done";
+  const save=async()=>{if(mat(q.id).audio){await fixNums(q.id);j.n=nextNo(q.id);}
+    await putJson(`i/${q.id}/${id}.json`,j);S.meta[id]=j;(S.files[q.id]=S.files[q.id]||[]).push(id);S.where[id]=q.id;};
+  if(mat(q.id).audio)await numLock(save);else await save();
+  return "done";
 }
 function thumb(f){return new Promise(res=>{const v=document.createElement("video"),u=URL.createObjectURL(f);let d=false;const end=x=>{if(d)return;d=true;URL.revokeObjectURL(u);v.removeAttribute("src");v.load();res(x);};setTimeout(()=>end(null),8000);
   v.muted=true;v.playsInline=true;v.preload="auto";v.onerror=()=>end(null);
