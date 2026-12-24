@@ -65,6 +65,26 @@ textarea{min-height:92px;resize:vertical}
 .meta .err{font-weight:500}
 .meta small{unicode-bidi:plaintext}
 [hidden]{display:none!important}
+/* models / shooting groups */
+.lbl{display:block;margin:14px 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 16px;font-weight:500;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}
+.chip.add2{border-style:dashed;color:var(--plum)}
+.link{color:var(--berry);font-weight:700;padding:4px 0;min-height:36px;font-size:15px}
+.btn.off{background:#cdbfd2}
+.gh{display:flex;align-items:baseline;gap:10px;margin:18px 0 8px;flex-wrap:wrap}
+.gh h3{font-size:18px;overflow-wrap:anywhere}
+.gh small{color:var(--mute);font-size:14px}
+.gh .link{margin-inline-start:auto}
+.th.sel{outline:4px solid var(--berry);outline-offset:-4px}
+.th .ck{display:none;position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border-radius:50%;background:var(--berry);color:#fff;font-style:normal;font-weight:700;place-items:center;font-size:15px;line-height:1}
+.th.sel .ck{display:grid}
+.selbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;background:var(--plum);color:#fff;border-radius:12px;padding:6px 10px;margin-bottom:12px}
+.selbar span{flex:1;font-weight:500;font-size:15px}
+.selbar .go{background:#fff;color:var(--plum);border-radius:10px;padding:0 14px;font-weight:700}
+.selbar .go:disabled{opacity:.45}
+.selbar .x{color:#fff;padding:0 8px}
 .tm{font-variant-numeric:tabular-nums;direction:ltr}
 .seek{display:block;width:100%;accent-color:var(--berry);direction:ltr;margin:4px 0 0;height:28px}
 .more{width:44px;height:44px;flex:none;border-radius:10px;color:var(--plum);display:grid;place-items:center}
@@ -140,10 +160,12 @@ const move=(a,b)=>api(`/object/move`,{method:"POST",headers:{"content-type":"app
 
 /* ---------- state ---------- */
 const FIXED={song:{id:"song",name:"أغاني",audio:true},mawlid:{id:"mawlid",name:"مواليد",audio:true}};
-const S={tab:"v",open:null,mats:[],files:{},where:{}};  // files[matId]=[fileId]; where[fileId]=matId
+const S={tab:"v",open:null,mats:[],files:{},where:{},groups:[],meta:{},loaded:new Set(),pick:{},sel:null};  // files[matId]=[fileId]; where[fileId]=matId; meta[fileId]=index json (g = group id)
 async function load(){
   const ms=(await list("m")).filter(o=>o.id);
   S.mats=(await Promise.all(ms.map(o=>getJson("m/"+o.name)))).sort((a,b)=>a.at-b.at);
+  const gs=(await list("g")).filter(o=>o.id);
+  S.groups=(await Promise.all(gs.map(o=>getJson("g/"+o.name)))).sort((a,b)=>a.at-b.at);
   S.files={};S.where={};
   await Promise.all([...S.mats.map(m=>m.id),"song","mawlid"].map(loadFiles));
 }
@@ -153,6 +175,16 @@ async function loadFiles(id){
 }
 const mat=id=>FIXED[id]||S.mats.find(m=>m.id===id);
 const cnt=id=>(S.files[id]||[]).length;
+const grp=id=>S.groups.find(x=>x.id===id);
+async function loadMeta(id){
+  await Promise.all((S.files[id]||[]).filter(f=>!(S.meta[f]&&S.meta[f].name)).map(f=>getJson(`i/${S.where[f]}/${f}.json`).then(j=>S.meta[f]=j).catch(()=>{})));
+  S.loaded.add(id);
+}
+async function pool(a,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length)await fn(a[i++]);}));}
+async function setGroup(fs,gid){
+  await pool(fs,6,async f=>{const j0=S.meta[f]&&S.meta[f].name?S.meta[f]:await getJson(`i/${S.where[f]}/${f}.json`);
+    const j={...j0,g:gid};await putJson(`i/${S.where[f]}/${f}.json`,j);S.meta[f]=j;});
+}
 
 /* ---------- views ---------- */
 const PAL=[["#b4235f","#f3b7cf"],["#1f6f78","#a9d9d6"],["#8a5a1c","#ecd2a0"],["#4a3aa0","#c8c0f0"],["#2f6b3a","#bfe0b5"],["#9a2f2f","#f1bdb0"],["#22486e","#b4d0ea"]];
@@ -160,7 +192,7 @@ function swatch(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;const
   return el("div",{className:"sw",style:`background:repeating-linear-gradient(${d}deg,${a} 0 ${w}px,${b} ${w}px ${w*2}px)`});}
 const word=(n,a)=>a?(n===1?"ملف واحد":n===2?"ملفين":n>=3&&n<=10?n+" ملفات":n+" ملف"):(n===1?"فديو واحد":n===2?"فديوين":n>=3&&n<=10?n+" فديوات":n+" فديو");
 function card(m){const n=cnt(m.id);
-  return el("button",{className:"mat",on:{click:()=>{S.open=m.id;render();scrollTo(0,0);}}},swatch(m.id),
+  return el("button",{className:"mat",on:{click:()=>{S.open=m.id;S.sel=null;render();scrollTo(0,0);}}},swatch(m.id),
     el("div",{className:"in"},el("div",{},el("b",{textContent:m.name}),el("small",{textContent:n?"اضغط حتى تشوف أو تضيف":"فارغة، اضغط حتى ترفع"})),el("span",{className:"num",textContent:n})));}
 function render(){
   $("tabV").setAttribute("aria-selected",S.tab==="v");$("tabS").setAttribute("aria-selected",S.tab==="s");
@@ -175,20 +207,57 @@ function render(){
 }
 function section(app,m){
   const a=!!m.audio,ids=S.files[m.id]||[];
-  app.append(el("button",{className:"back",textContent:"→ رجوع",on:{click:()=>{S.open=null;render();}}}));
-  const inp=el("input",{type:"file",multiple:true,accept:a?"audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.opus":"video/*","aria-label":"اختار ملفات"});
-  inp.addEventListener("change",()=>{enqueue([...inp.files],m.id);inp.value="";});
+  app.append(el("button",{className:"back",textContent:"→ رجوع",on:{click:()=>{S.open=null;S.sel=null;render();}}}));
+  if(a){
+    const inp=el("input",{type:"file",multiple:true,accept:"audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.opus","aria-label":"اختار ملفات"});
+    inp.addEventListener("change",()=>{enqueue([...inp.files],m.id,null);inp.value="";});
+    app.append(el("div",{className:"panel"},el("h2",{textContent:m.name}),
+      el("div",{style:"margin-top:14px"},el("label",{className:"btn"},`ارفع ${m.name}`,inp)),
+      el("p",{className:"hint",textContent:"تكدر تختار هواية مرة وحدة. اضغط زر التشغيل جنب أي ملف حتى تسمعه، وزر النقاط حتى تنقله أو تحذفه."})));
+    if(!ids.length){app.append(el("p",{className:"empty",textContent:"بعد ماكو ملفات هنا."}));return;}
+    app.append(el("div",{className:"rows"},...ids.map(f=>audioRow(f,m))));return;}
+  const pk=grp(S.pick[m.id]),e=el("p",{className:"err",role:"alert"});
+  const inp=el("input",{type:"file",multiple:true,accept:"video/*","aria-label":"اختار فديوات"});
+  inp.addEventListener("change",()=>{enqueue([...inp.files],m.id,pk.id);inp.value="";});
+  const up=pk?el("label",{className:"btn"},`ارفع فديوات ${pk.name}`,inp)
+    :el("button",{className:"btn off",textContent:"ارفع فديوات",on:{click:()=>{e.textContent="اختار أول منو بالفديوات: المودل أو طريقة التصوير.";}}});
   app.append(el("div",{className:"panel"},el("h2",{textContent:m.name}),
     m.info?el("p",{className:"hint",style:"white-space:pre-line",textContent:m.info}):null,
-    el("div",{style:"margin-top:14px"},el("label",{className:"btn"},a?`ارفع ${m.name}`:`ارفع فديوات ${m.name}`,inp)),
-    el("p",{className:"hint",textContent:a?"تكدر تختار هواية مرة وحدة. اضغط زر التشغيل جنب أي ملف حتى تسمعه، وزر النقاط حتى تنقله أو تحذفه.":"كلشي تختاره هنا ينحفظ باسم هالمادة. الأفضل 10 إلى 20 فديو كل مرة."}),
-    a?null:el("button",{className:"btn sec",style:"margin-top:12px",textContent:m.info?"عدّل اسم ومعلومات المادة":"أضف معلومات المادة (السعر، القياس…)",on:{click:()=>editMat(m)}})));
-  if(!ids.length){app.append(el("p",{className:"empty",textContent:a?"بعد ماكو ملفات هنا.":"بعد ماكو فديوات بهالمادة."}));return;}
-  if(a){app.append(el("div",{className:"rows"},...ids.map(f=>audioRow(f,m))));return;}
-  const g=el("div",{className:"grid"});app.append(g);
-  ids.forEach((f,i)=>{const b=el("button",{className:"th","aria-label":"فديو "+(i+1),on:{click:()=>fileSheet(f,m,"فديو "+(i+1))}},el("span",{textContent:i+1}));g.append(b);
-    api(`/object/authenticated/${BUCKET}/th/${f}.jpg`).then(r=>r.blob()).then(x=>b.prepend(el("img",{src:URL.createObjectURL(x),alt:""}))).catch(()=>{});});
+    el("b",{className:"lbl",textContent:"منو بالفديوات الي راح ترفعها؟"}),
+    el("div",{className:"chips",role:"group","aria-label":"المودل أو طريقة التصوير"},
+      ...S.groups.map(x=>el("button",{className:"chip","aria-pressed":x.id===S.pick[m.id],textContent:x.name,on:{click:()=>{S.pick[m.id]=x.id;render();}}})),
+      el("button",{className:"chip add2",textContent:"+ جديد",on:{click:()=>groupSheet(o=>{S.pick[m.id]=o.id;render();})}})),
+    S.groups.length?el("button",{className:"link",textContent:"عدّل الأسماء",on:{click:renameSheet}}):null,
+    el("div",{style:"margin-top:12px"},up),e,
+    el("p",{className:"hint",textContent:pk?`تنحفظ تحت: ${m.name} ← ${pk.name}. الأفضل 10 إلى 20 فديو كل مرة.`:"مثلاً مودل (زهراء) أو تصوير على طاولة. كل فديو تصميم ياخذ لقطاته من قسم واحد بس."}),
+    el("button",{className:"btn sec",style:"margin-top:12px",textContent:m.info?"عدّل اسم ومعلومات المادة":"أضف معلومات المادة (السعر، القياس…)",on:{click:()=>editMat(m)}})));
+  if(!ids.length){app.append(el("p",{className:"empty",textContent:"بعد ماكو فديوات بهالمادة."}));return;}
+  if(!S.loaded.has(m.id)){app.append(el("p",{className:"empty",textContent:"لحظة…"}));loadMeta(m.id).then(()=>{if(S.open===m.id&&!$("modal").firstChild)render();});return;}
+  const num=new Map(ids.map((f,i)=>[f,i])),known=new Set(S.groups.map(x=>x.id)),gOf=f=>S.meta[f]&&S.meta[f].g;
+  const B=[...S.groups.map(x=>({g:x,fs:ids.filter(f=>gOf(f)===x.id)})),{g:null,fs:ids.filter(f=>!known.has(gOf(f)))}].filter(b=>b.fs.length);
+  if(S.sel)app.append(el("div",{className:"selbar"},el("span",{id:"selN"}),
+      el("button",{id:"selGo",className:"go",textContent:"حطهم تحت…",on:{click:()=>assignSheet([...S.sel])}}),
+      el("button",{className:"x",textContent:"إلغاء",on:{click:()=>{S.sel=null;render();}}})));
+  else app.append(el("button",{className:"btn sec",textContent:"اختار فديوات وحطهم تحت مودل أو تصوير",on:{click:()=>{S.sel=new Set();render();}}}));
+  for(const b of B){
+    app.append(el("div",{className:"gh"},el("h3",{textContent:b.g?b.g.name:"بدون تصنيف"}),el("small",{textContent:word(b.fs.length)}),
+      !b.g&&!S.sel&&S.groups.length?el("button",{className:"link",textContent:"اختارهم كلهم",on:{click:()=>{S.sel=new Set(b.fs);render();}}}):null));
+    app.append(el("div",{className:"grid"},...b.fs.map(f=>thumbBtn(f,num.get(f),m))));
+  }
+  selBar();
 }
+const TH={};
+function thumbBtn(f,i,m){
+  const b=el("button",{className:"th","aria-label":"فديو "+(i+1),on:{click:()=>{
+    if(!S.sel)return fileSheet(f,m,"فديو "+(i+1));
+    if(S.sel.has(f))S.sel.delete(f);else S.sel.add(f);paintSel(b,f);selBar();}}},el("span",{textContent:i+1}),el("em",{className:"ck","aria-hidden":"true",textContent:"✓"}));
+  if(S.sel)paintSel(b,f);
+  const put=u=>b.prepend(el("img",{src:u,alt:""}));
+  if(TH[f])put(TH[f]);else api(`/object/authenticated/${BUCKET}/th/${f}.jpg`).then(r=>r.blob()).then(x=>{TH[f]=TH[f]||URL.createObjectURL(x);put(TH[f]);}).catch(()=>{});
+  return b;
+}
+function paintSel(b,f){const on=S.sel.has(f);b.classList.toggle("sel",on);b.setAttribute("aria-pressed",on);}
+function selBar(){if(!$("selN"))return;const n=S.sel?S.sel.size:0;$("selN").textContent=n?`اختاريت ${word(n)}`:"اضغط على الفديوات حتى تختارها";$("selGo").disabled=!n;}
 const mb=n=>n>1048576?(n/1048576).toFixed(n>10485760?0:1)+" MB":Math.round(n/1024)+" KB";
 function sheet(...k){const s=el("div",{className:"shade",on:{click:e=>{if(e.target===s)close();}}},el("div",{className:"sheet",role:"dialog"},...k));const close=()=>s.remove();$("modal").replaceChildren(s);return close;}
 function editMat(m){
@@ -219,12 +288,50 @@ function fileSheet(f,m,title){
     try{await remove([`i/${m.id}/${f}.json`]);const p=(await list("f/"+f)).map(o=>`f/${f}/${o.name}`);await remove([...p,`th/${f}.jpg`]);
       S.files[m.id]=S.files[m.id].filter(x=>x!==f);delete S.where[f];close();render();}
     catch(x){e.textContent="ما انحذف، حاول مرة ثانية.";del.disabled=false;}}}});
-  const close=sheet(el("h3",{textContent:title}),el("p",{className:"hint",style:"margin:0",textContent:`محفوظ تحت: ${m.name}`}),
-    others.length?el("b",{textContent:"إذا بالمكان الغلط، انقله إلى:"}):null,
+  const g0=!m.audio&&grp(S.meta[f]&&S.meta[f].g);
+  const gs=m.audio?[]:[el("b",{textContent:"منو بالفديو؟"}),S.groups.length?el("div",{className:"chips"},...S.groups.map(x=>el("button",{className:"chip","aria-pressed":!!g0&&g0.id===x.id,textContent:x.name,on:{click:async ev=>{
+      ev.target.disabled=true;try{await setGroup([f],x.id);close();render();}catch(y){e.textContent="ما انحفظ، حاول مرة ثانية.";ev.target.disabled=false;}}}}))):el("p",{className:"hint",style:"margin:0",textContent:"ضيف مودل أو طريقة تصوير من فوك أول."})];
+  const close=sheet(el("h3",{textContent:title}),el("p",{className:"hint",style:"margin:0",textContent:`محفوظ تحت: ${m.name}${g0?" ← "+g0.name:""}`}),...gs,
+    others.length?el("b",{textContent:m.audio?"إذا بالمكان الغلط، انقله إلى:":"إذا بالمادة الغلط، انقله إلى:"}):null,
     ...others.map(o=>el("button",{className:"btn sec",textContent:o.name,on:{click:async ev=>{ev.target.disabled=true;
       try{await move(`i/${m.id}/${f}.json`,`i/${o.id}/${f}.json`);S.files[m.id]=S.files[m.id].filter(x=>x!==f);S.files[o.id].push(f);S.where[f]=o.id;close();render();}
       catch(x){e.textContent="ما انتقل، حاول مرة ثانية.";ev.target.disabled=false;}}}})),
     e,del,el("button",{className:"btn sec",textContent:"إغلاق",on:{click:()=>close()}}));
+}
+
+function assignSheet(fs){
+  const e=el("p",{className:"err"}),st=el("p",{className:"hint",style:"margin:0"});let busy=false;
+  const go=async x=>{if(busy)return;busy=true;st.textContent="دا ينحفظ…";
+    try{await setGroup(fs,x.id);close();S.sel=null;render();}catch(y){busy=false;st.textContent="";e.textContent="قسم منهم ما انحفظ. حاول مرة ثانية.";}};
+  const close=sheet(el("h3",{textContent:`حط ${word(fs.length)} تحت:`}),
+    el("div",{className:"chips"},...S.groups.map(x=>el("button",{className:"chip",textContent:x.name,on:{click:()=>go(x)}})),
+      el("button",{className:"chip add2",textContent:"+ جديد",on:{click:()=>groupSheet(o=>assignSheet(fs))}})),
+    st,e,el("button",{className:"btn sec",textContent:"إلغاء",on:{click:()=>close()}}));
+}
+const clean=v=>v.trim().replace(/\s+/g," ");
+function groupSheet(cb){
+  const n=el("input",{type:"text",id:"gn",maxLength:40,placeholder:"مثلاً: زهراء، طاولة، مانيكان"}),e=el("p",{className:"err"}),b=el("button",{className:"btn",textContent:"ضيف"});
+  const close=sheet(el("h3",{textContent:"مودل أو طريقة تصوير جديدة"}),el("label",{className:"f",htmlFor:"gn",textContent:"الاسم"}),n,
+    el("p",{className:"hint",textContent:"القائمة وحدة لكل المواد: تضيف زهراء مرة وحدة وتختارها بأي مادة."}),e,b,
+    el("button",{className:"btn sec",textContent:"إلغاء",on:{click:()=>close()}}));
+  b.onclick=async()=>{const name=clean(n.value);if(!name){e.textContent="اكتب الاسم.";return;}
+    if(S.groups.some(x=>x.name===name)){e.textContent="هالاسم موجود أصلاً بالقائمة.";return;}
+    b.disabled=true;b.textContent="دا ينحفظ…";
+    const o={id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,at:Date.now()};
+    try{await putJson(`g/${o.id}.json`,o);}catch(x){b.disabled=false;b.textContent="ضيف";e.textContent="ما انحفظ. تأكد من الإنترنت وحاول مرة ثانية.";return;}
+    S.groups.push(o);close();cb(o);};
+  setTimeout(()=>n.focus(),60);
+}
+function renameSheet(){
+  const rows=S.groups.map(x=>({x,i:el("input",{type:"text",value:x.name,maxLength:40,"aria-label":"اسم "+x.name})}));
+  const e=el("p",{className:"err"}),b=el("button",{className:"btn",textContent:"حفظ"});
+  const close=sheet(el("h3",{textContent:"أسماء المودلات وطرق التصوير"}),...rows.map(r=>r.i),e,b,el("button",{className:"btn sec",textContent:"إلغاء",on:{click:()=>close()}}));
+  b.onclick=async()=>{const v=rows.map(r=>clean(r.i.value));
+    if(v.some(x=>!x)){e.textContent="ماكو اسم يصير يبقى فارغ.";return;}
+    if(new Set(v).size!==v.length){e.textContent="اكو اسمين نفس الشي.";return;}
+    const ch=rows.map((r,k)=>({...r,v:v[k]})).filter(r=>r.v!==r.x.name);b.disabled=true;
+    try{await Promise.all(ch.map(r=>putJson(`g/${r.x.id}.json`,{...r.x,name:r.v})));ch.forEach(r=>r.x.name=r.v);close();render();}
+    catch(x){b.disabled=false;e.textContent="ما انحفظ، حاول مرة ثانية.";}};
 }
 
 /* ---------- audio player ---------- */
@@ -298,9 +405,9 @@ function typeOf(f){if(/^(video|audio)\/[\w.+-]+$/.test(f.type))return f.type;con
 async function fp(f){const n=262144,a=await f.slice(0,n).arrayBuffer(),b=await f.slice(Math.max(0,f.size-n)).arrayBuffer(),s=new TextEncoder().encode("|"+f.size);
   const u=new Uint8Array(a.byteLength+b.byteLength+s.length);u.set(new Uint8Array(a));u.set(new Uint8Array(b),a.byteLength);u.set(s,a.byteLength+b.byteLength);
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256",u))].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("");}
-function enqueue(files,id){
+function enqueue(files,id,g){
   if(Q.length&&Q.every(q=>q.st==="done"||q.st==="dup"||q.st==="bad"))Q.length=0;
-  for(const f of files)Q.push({f,id,st:f.size&&typeOf(f)?"wait":"bad",up:0});
+  for(const f of files)Q.push({f,id,g,st:f.size&&typeOf(f)?"wait":"bad",up:0});
   awake();pump();tray();
 }
 async function awake(){try{if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null);}}catch(e){}}
@@ -322,7 +429,8 @@ async function one(q){
     if(have[nm]!==b.size){for(let t=0;;t++){try{await putPart(q,`f/${id}/${nm}`,b,type,i*PART);break;}catch(e){if(t>=7)throw e;while(!navigator.onLine)await sleep(2000);await sleep(Math.min(20000,1000*2**t));}}}
     q.up=Math.min(f.size,(i+1)*PART);tray();}
   if(type.startsWith("video/")&&!mat(q.id).audio){const t=await thumb(f);if(t)await api(`/object/${BUCKET}/th/${id}.jpg`,{method:"POST",headers:{"content-type":"image/jpeg","x-upsert":"true"},body:t}).catch(()=>{});}
-  await putJson(`i/${q.id}/${id}.json`,{id,name:f.name,size:f.size,type,parts:n,at:Date.now()});
+  const j={id,name:f.name,size:f.size,type,parts:n,at:Date.now(),...(q.g?{g:q.g}:{})};
+  await putJson(`i/${q.id}/${id}.json`,j);S.meta[id]=j;
   (S.files[q.id]=S.files[q.id]||[]).push(id);S.where[id]=q.id;return "done";
 }
 function thumb(f){return new Promise(res=>{const v=document.createElement("video"),u=URL.createObjectURL(f);let d=false;const end=x=>{if(d)return;d=true;URL.revokeObjectURL(u);v.removeAttribute("src");v.load();res(x);};setTimeout(()=>end(null),8000);
@@ -338,15 +446,15 @@ function tray(){
   const ok=Q.length-bad.length;
   $("tT").textContent=left?`دا ينرفع ${Math.min(ok,done+dup.length+fail+1)} من ${ok}`:fail?`${fail} ما انرفعوا`:"كمل الرفع ✓";
   const s=[];
-  if(left)s.push(`تحت: ${mat((act[0]||g("wait")[0]).id).name}. خلي الصفحة مفتوحة.`);
+  if(left){const q0=act[0]||g("wait")[0],gg=grp(q0.g);s.push(`تحت: ${mat(q0.id).name}${gg?" ← "+gg.name:""}. خلي الصفحة مفتوحة.`);}
   if(dup.length)s.push(`${dup.length} مكرر، موجود أصلاً بـ${mat(dup[0].dupIn).name}.`);
   if(bad.length)s.push(`${bad.length} مو فديو أو صوت، ما انرفع.`);
   if(fail&&!left)s.push("تأكد من الإنترنت واضغط أعد المحاولة.");
   $("tS").textContent=s.join(" ");$("tR").hidden=!(fail&&!left);
 }
 $("tR").onclick=()=>{Q.forEach(q=>{if(q.st==="fail"){q.st="wait";q.fid=null;}});awake();pump();tray();};
-$("tabV").onclick=()=>{S.tab="v";S.open=null;render();};
-$("tabS").onclick=()=>{S.tab="s";S.open=null;render();};
+$("tabV").onclick=()=>{S.tab="v";S.open=null;S.sel=null;render();};
+$("tabS").onclick=()=>{S.tab="s";S.open=null;S.sel=null;render();};
 
 (async()=>{
   if(!KEY){$("app").replaceChildren(el("p",{className:"empty",textContent:"الرابط ناقص. افتح الرابط الكامل مثل ما وصلك."}));return;}
